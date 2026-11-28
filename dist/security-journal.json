@@ -4,98 +4,190 @@
     "code": "awz.lockfieldsup1c"
   },
   "current_state": {
-    "status": "ready_for_submission",
-    "last_run_id": "awz.lockfieldsup1c-1795559216",
+    "status": "needs_review",
+    "last_run_id": "awz.lockfieldsup1c-1795890346",
     "archive_sha256": null,
-    "open_findings": 0,
+    "open_findings": 3,
     "blocking_findings_open": 0,
     "false_positive_findings": 0,
     "accepted_risk_findings": 0,
-    "fixed_findings": 1,
+    "fixed_findings": 0,
     "removed_findings": 0,
-    "total_findings": 1
+    "total_findings": 3
   },
   "runs": [
     {
-      "run_id": "awz.lockfieldsup1c-1794410457",
-      "created_at": "2026-11-11T12:21:53+00:00",
+      "run_id": "awz.lockfieldsup1c-1795890346",
+      "created_at": "2026-11-28T15:27:39+00:00",
       "archive_sha256": null,
-      "scanner_request_id": "awz.lockfieldsup1c-1794410457",
-      "input_summary": "Обнаружено 1 подозрение в 1 файле при анализе 19 файлов модуля (53 целевых файла по recon). Модуль awz.lockfieldsup1c демонстрирует хорошую практику безопасности: все точки входа защищены Authentication/CSRF/Permission-проверками, входные данные экранируются через htmlspecialcharsbx, нет eval/unserialize/exec с пользовательским вводом, нет хардкод-секретов. Найденное — отсутствующий (int) cast для ID пользователя в SQL-конструкции обработчика событий.",
+      "scanner_request_id": "awz.lockfieldsup1c-1795890346",
+      "input_summary": "Обнаружено 3 уязвимости в 2 файлах при анализе 53 файлов модуля. Максимальная severity: low. Все находки относятся к категории hardening: CSRF на read-only endpoint, IDOR (отсутствие проверки привязки к ресурсу), и不一致ное экранирование HTML в админ-форме. Критических уязвимостей (RCE, SQLi, LFI, XSS stored, Insecure Deserialization) не обнаружено.",
       "summary": {
-        "current_scan_findings": 1,
+        "current_scan_findings": 3,
         "severity_counts": {
-          "medium": 1
+          "medium": 2,
+          "low": 1
         },
-        "new_findings": 1,
+        "new_findings": 3,
         "still_open_findings": 0,
         "reopened_findings": 0,
         "resolved_since_previous_run": 0
-      }
-    },
-    {
-      "run_id": "awz.lockfieldsup1c-1795559216",
-      "created_at": "2026-11-24T22:29:43+00:00",
-      "archive_sha256": null,
-      "scanner_request_id": "awz.lockfieldsup1c-1795559216",
-      "input_summary": "Обнаружено 0 уязвимостей в 0 файлах при анализе 53 файлов модуля. Максимальная severity: none.",
-      "summary": {
-        "current_scan_findings": 0,
-        "severity_counts": {},
-        "new_findings": 0,
-        "still_open_findings": 0,
-        "reopened_findings": 0,
-        "resolved_since_previous_run": 1
       }
     }
   ],
   "findings": [
     {
       "journal_finding_id": "JF-00001",
-      "fingerprint": "753d38dd60a745505b2fe9c2af713177",
-      "type": "SQL Injection",
+      "fingerprint": "e840c780e9e048546b71d974dc5b9caf",
+      "type": "CSRF",
       "severity": "medium",
-      "status": "fixed",
-      "first_seen_run_id": "awz.lockfieldsup1c-1794410457",
-      "last_seen_run_id": "awz.lockfieldsup1c-1794410457",
-      "resolved_run_id": "awz.lockfieldsup1c-1795559216",
+      "status": "open",
+      "first_seen_run_id": "awz.lockfieldsup1c-1795890346",
+      "last_seen_run_id": "awz.lockfieldsup1c-1795890346",
+      "resolved_run_id": null,
       "original_location": {
-        "file": "lib/access/handlers.php",
-        "line": "23"
+        "file": "lib/api/controller.php",
+        "line": "15-26"
       },
-      "current_location": null,
+      "current_location": {
+        "file": "lib/api/controller.php",
+        "line": "15-26"
+      },
       "latest_vulnerability": {
-        "file": "lib/access/handlers.php",
-        "line": "23",
-        "type": "SQL Injection",
+        "file": "lib/api/controller.php",
+        "line": "15-26",
+        "type": "CSRF",
         "severity": "medium",
-        "description": "Подозрение: в обработчике OnAfterUserUpdate переменная $userId берётся из $arFields[\"ID\"] без приведения к int и попадает в строку запроса через конкатенацию в массив sqlValues (строка 24). Имя таблицы и структура запроса генерируются CDBSqlHelper::getInsertIgnore, однако значения вставляются как строковые литералы в формат '($userId,\\'user\\',\\'U$userId\\')'. В текущей архитектике Bitrix $arFields[\"ID\"] из события OnAfterUserUpdate должен всегда приходить от ядра как число, но отсутствие явного (int) — потенциальный вектор SQL-инъекции, если внешний код сможет манипулировать содержимым arFields.",
-        "recommendation": "Привести $arFields[\"ID\"] к int явно перед использованием: `$userId = (int)$arFields[\"ID\"];` (строка 23). Это уберёт риск при любых нештатных условиях передачи данных в событие.",
-        "fix": "Before:\n        while($row = $r->fetch()){\n            $id = (int) $row['GROUP_ID'];\n            $userId = (int) $arFields[\"ID\"];\n            $sqlValues[] = '('.$userId.',\\'group\\',\\'G'.$id.'\\')';\n        }\n        if($userId)\n            $sqlValues[] = '('.$userId.',\\'user\\',\\'U'.$userId.'\\')';\n\nAfter:\n        $userId = (int)$arFields['ID'];\n        while($row = $r->fetch()){\n            $id = (int) $row['GROUP_ID'];\n            $sqlValues[] = '('.$userId.',\\'group\\',\\'G'.$id.'\\')';\n        }\n        if($userId)\n            $sqlValues[] = '('.$userId.',\\'user\\',\\'U'.$userId.'\\')';"
+        "description": "Подтверждена отсутствует CSRF-фильтр на action getPropertiesAction в Controller::configureActions(). Действие содержит только ActionFilter\\Authentication без ActionFilter\\Csrf. Хотя действие является read-only (не изменяет состояние), отсутствие CSRF-защиты позволяет авторизованному пользователю инициировать неконтролируемые запросы к этому endpoint (например, для отслеживания активности или корреляции сессии). В Bitrix Engine\\Controller стандартный безопасный набор включает Authentication + HttpMethod(POST) + Csrf.",
+        "recommendation": "Добавить new \\Bitrix\\Main\\Engine\\ActionFilter\\Csrf() в prefilters для действия getProperties, либо явно пометить его как GET-safe через HttpMethod.",
+        "fix": "Before:\n            'getProperties' => [\n                'prefilters' => [\n                    new \\Bitrix\\Main\\Engine\\ActionFilter\\Authentication(),\n                ]\n            ]\n\nAfter:\n            'getProperties' => [\n                'prefilters' => [\n                    new \\Bitrix\\Main\\Engine\\ActionFilter\\Authentication(),\n                    new \\Bitrix\\Main\\Engine\\ActionFilter\\HttpMethod([\n                        \\Bitrix\\Main\\Engine\\ActionFilter\\HttpMethod::METHOD_GET,\n                    ]),\n                    new \\Bitrix\\Main\\Engine\\ActionFilter\\Csrf(),\n                ]\n            ]",
+        "reviewed": {
+          "oldSeverity": "low",
+          "newSeverity": "medium",
+          "changed": true,
+          "category": "csrf-state-change",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "add-sessid-and-owner-checks",
+          "confidence": "medium",
+          "rationale": "Kept as medium because the finding describes state change without check_bitrix_sessid; raise only if cross-user deletion or higher-impact state change is confirmed."
+        }
       },
       "events": [
         {
-          "run_id": "awz.lockfieldsup1c-1794410457",
+          "run_id": "awz.lockfieldsup1c-1795890346",
           "event": "detected",
-          "at": "2026-11-11T12:21:53+00:00",
+          "at": "2026-11-28T15:27:39+00:00",
           "location": {
-            "file": "lib/access/handlers.php",
-            "line": "23"
+            "file": "lib/api/controller.php",
+            "line": "15-26"
           },
           "status": "open"
-        },
-        {
-          "run_id": "awz.lockfieldsup1c-1795559216",
-          "event": "resolved",
-          "at": "2026-11-24T22:29:43+00:00",
-          "status": "fixed"
         }
-      ],
-      "resolution": {
-        "type": "not_reproduced_after_rescan",
-        "resolved_in_run": "awz.lockfieldsup1c-1795559216",
-        "reason": "The reviewed scan no longer reports a matching finding for the current archive."
-      }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00002",
+      "fingerprint": "80ff6be9c90c4e219c888de3215a3e5b",
+      "type": "IDOR",
+      "severity": "low",
+      "status": "open",
+      "first_seen_run_id": "awz.lockfieldsup1c-1795890346",
+      "last_seen_run_id": "awz.lockfieldsup1c-1795890346",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "lib/api/controller.php",
+        "line": "30-46"
+      },
+      "current_location": {
+        "file": "lib/api/controller.php",
+        "line": "30-46"
+      },
+      "latest_vulnerability": {
+        "file": "lib/api/controller.php",
+        "line": "30-46",
+        "type": "IDOR",
+        "severity": "low",
+        "description": "Подтверждена метод getPropertiesAction принимает параметр iblockId из запроса и передаёт его в IblockLockHandler::getIblockProperties($iblockId) без проверки, что текущий пользователь имеет доступ именно к этому инфоблоку. Проверка AccessController::isEditSettings() валидирует права на редактирование настроек модуля в целом, но не привязана к конкретному ресурсу (iblock). Авторизованный пользователь с правом редактирования настроек может читать свойства любого инфоблока в системе, а не только тех, к которым он должен иметь доступ.",
+        "recommendation": "Добавить проверку доступа к конкретному iblockId перед вызовом getIblockProperties. Использовать \\CIBlock::GetRight($userId, $iblockId) или аналогичный метод для верификации прав пользователя на указанный инфоблок.",
+        "fix": "Before:\n    public function getPropertiesAction(int $iblockId)\n    {\n        if(!AccessController::isEditSettings()){\n            $this->addError(new \\Bitrix\\Main\\Error('Нет прав на настройку модуля'));\n            return null;\n        }\n        try {\n            $properties = IblockLockHandler::getIblockProperties($iblockId);\n\nAfter:\n    public function getPropertiesAction(int $iblockId)\n    {\n        if(!AccessController::isEditSettings()){\n            $this->addError(new \\Bitrix\\Main\\Error('Нет прав на настройку модуля'));\n            return null;\n        }\n        // Check user has access to this specific iblock\n        global $USER;\n        $iblockRight = \\CIBlock::GetRight('awz.lockfieldsup1c', $iblockId, $USER->GetID());\n        if (!in_array($iblockRight, ['K', 'R', 'W'])) {\n            $this->addError(new \\Bitrix\\Main\\Error('Нет прав на данный инфоблок'));\n            return null;\n        }\n        try {\n            $properties = IblockLockHandler::getIblockProperties($iblockId);",
+        "reviewed": {
+          "oldSeverity": "low",
+          "newSeverity": "low",
+          "changed": false,
+          "category": "kept-as-reported",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "fix",
+          "confidence": "medium",
+          "rationale": "Severity left unchanged after review; no stronger Bitrix/BUS-specific downgrade condition was identified from the journal text alone."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.lockfieldsup1c-1795890346",
+          "event": "detected",
+          "at": "2026-11-28T15:27:39+00:00",
+          "location": {
+            "file": "lib/api/controller.php",
+            "line": "30-46"
+          },
+          "status": "open"
+        }
+      ]
+    },
+    {
+      "journal_finding_id": "JF-00003",
+      "fingerprint": "944d032684a0419a35a5a335140333c8",
+      "type": "Cross-Site Scripting",
+      "severity": "medium",
+      "status": "open",
+      "first_seen_run_id": "awz.lockfieldsup1c-1795890346",
+      "last_seen_run_id": "awz.lockfieldsup1c-1795890346",
+      "resolved_run_id": null,
+      "original_location": {
+        "file": "options.php",
+        "line": "250-253"
+      },
+      "current_location": {
+        "file": "options.php",
+        "line": "250-253"
+      },
+      "latest_vulnerability": {
+        "file": "options.php",
+        "line": "250-253",
+        "type": "Cross-Site Scripting",
+        "severity": "medium",
+        "description": "Подозрение: inconsistent HTML escaping в value атрибутов input type=text. Строки 250 и 253 используют htmlspecialcharsEx вместо htmlspecialcharsbx. В Bitrix htmlspecialcharsbx экранирует больше символов включая < > & \" ' , тогда как htmlspecialcharsEx кодирует < > & \" но может оставлять одинарные кавычки незакодированными в зависимости от версии PHP. При значении request_params содержащем символы вроде \\'\"\\u003cscript\\u003e, потенциально возможно нарушение контекста атрибута value=\"...\". Находка severity low потому что значения извлекаются из сохранённых настроек модуля (базовый Option::get), а не напрямую из пользовательского ввода запроса.",
+        "recommendation": "Заменить htmlspecialcharsEx на htmlspecialcharsbx в строках 250 и 253 для единообразного экранирования всех спецсимволов в HTML-контексте.",
+        "fix": "Before:\n                                        <input type=\"text\" name=\"lock_request_params[]\" value=\"<?=htmlspecialcharsEx($config['request_params'] ?? 'type=catalog&mode=import')?>\" style=\"\" placeholder=\"type=catalog&mode=import\">\n                                    </td>\n                                    <td>\n                                        <input type=\"text\" name=\"lock_user_ids[]\" value=\"<?=htmlspecialcharsEx($config['user_ids'] ?? '')?>\" style=\"\" placeholder=\"\">\n\nAfter:\n                                        <input type=\"text\" name=\"lock_request_params[]\" value=\"<?=htmlspecialcharsbx($config['request_params'] ?? 'type=catalog&mode=import')?>\" style=\"\" placeholder=\"type=catalog&mode=import\">\n                                    </td>\n                                    <td>\n                                        <input type=\"text\" name=\"lock_user_ids[]\" value=\"<?=htmlspecialcharsbx($config['user_ids'] ?? '')?>\" style=\"\" placeholder=\"\">",
+        "reviewed": {
+          "oldSeverity": "low",
+          "newSeverity": "medium",
+          "changed": true,
+          "category": "public-reflected-xss",
+          "versionScope": "current",
+          "version": "current",
+          "currentVersionRelevance": "present-in-current-scan",
+          "action": "fix",
+          "confidence": "high",
+          "rationale": "Set to medium because reflected XSS is significant but not high under the BUS Marketplace triage policy unless chained to stronger impact proven outside the journal text."
+        }
+      },
+      "events": [
+        {
+          "run_id": "awz.lockfieldsup1c-1795890346",
+          "event": "detected",
+          "at": "2026-11-28T15:27:39+00:00",
+          "location": {
+            "file": "options.php",
+            "line": "250-253"
+          },
+          "status": "open"
+        }
+      ]
     }
   ]
 }

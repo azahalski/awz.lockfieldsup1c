@@ -335,8 +335,7 @@ class IblockLockHandler
                         'element_id' => (int)$arFields['ID'],
                         'iblock_id' => $iblockId,
                         'prop_code' => $propCode,
-                        'lock_type' => $lockType,
-                        'value' => $currentValue
+                        'lock_type' => $lockType
                     ]);
                 }
             }
@@ -414,8 +413,8 @@ class IblockLockHandler
                 Logger::info('Restore element properties after update', [
                     'element_id' => (int)$arFields['ID'],
                     'iblock_id' => $iblockId,
-                    'props' => $propsToRestore,
-                    'system_fields' => $propsToRestoreSys
+                    'props' => array_keys($propsToRestore),
+                    'system_fields' => array_keys($propsToRestoreSys)
                 ]);
             }
         }
@@ -686,8 +685,7 @@ class IblockLockHandler
                         'section_id' => (int)$arFields['ID'],
                         'iblock_id' => $iblockId,
                         'prop_code' => $propCode,
-                        'lock_type' => $lockType,
-                        'value' => $currentValue
+                        'lock_type' => $lockType
                     ]);
                 }
             }

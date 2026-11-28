@@ -89,7 +89,7 @@ if ($request->getRequestMethod()==='POST' && AccessController::isEditSettings() 
             $loggersValue['awz.lockfieldsup1c'] = [
                 'className' => '\Bitrix\Main\Diag\FileLogger',
                 'constructorParams' => [$_SERVER['DOCUMENT_ROOT'].'/local/logs/awz.lockfieldsup1c.log', 20*1024*1024],
-                'level' => \Psr\Log\LogLevel::DEBUG
+                'level' => \Psr\Log\LogLevel::INFO
             ];
         } else {
             unset($loggersValue['awz.lockfieldsup1c']);
@@ -215,8 +215,8 @@ $tabControl->Begin();
                                         <select name="lock_iblock_id[]" class="lock-iblock-select" onchange="loadProperties(this)" style="max-width:160px;">
                                             <option value=""><?=Loc::getMessage('AWZ_LOCKFIELDSUP1C_OPT_LOCK_SELECT_IBLOCK')?></option>
                                             <?foreach(IblockLockHandler::getIblocks() as $ib):?>
-                                                <option value="<?=$ib['ID']?>" <?=$ib['ID'] == $config['iblock_id'] ? 'selected' : ''?>>
-                                                    [<?=$ib['ID']?>] <?=htmlspecialcharsEx($ib['NAME'])?>
+                                                <option value="<?=(int)$ib['ID']?>" <?=(int)$ib['ID'] === (int)$config['iblock_id'] ? 'selected' : ''?>>
+                                                    [<?=(int)$ib['ID']?>] <?=htmlspecialcharsbx($ib['NAME'])?>
                                                 </option>
                                             <?endforeach;?>
                                         </select>
@@ -228,8 +228,8 @@ $tabControl->Begin();
                                             $properties = IblockLockHandler::getIblockProperties($config['iblock_id']);
                                             ?>
                                             <?foreach($properties as $prop):?>
-                                                <option value="<?=$prop['CODE']?>" <?=$prop['CODE'] == $config['property_code'] ? 'selected' : ''?>>
-                                                    [<?=$prop['CODE']?>] <?=htmlspecialcharsEx($prop['NAME'])?>
+                                                <option value="<?=htmlspecialcharsbx((string)$prop['CODE'])?>" <?=(string)$prop['CODE'] === (string)$config['property_code'] ? 'selected' : ''?>>
+                                                    [<?=htmlspecialcharsbx((string)$prop['CODE'])?>] <?=htmlspecialcharsbx((string)$prop['NAME'])?>
                                                 </option>
                                             <?endforeach;?>
                                         </select>
@@ -281,6 +281,18 @@ $tabControl->Begin();
     </form>
 
     <script>
+    var awzIblockList = <?=\Bitrix\Main\Web\Json::encode(
+        array_map(function($ib){ return ['ID' => (int)$ib['ID'], 'NAME' => (string)$ib['NAME']]; }, IblockLockHandler::getIblocks()),
+        JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT
+    )?>;
+    function fillIblockOptions(select) {
+        awzIblockList.forEach(function(ib) {
+            var option = document.createElement('option');
+            option.value = String(ib.ID);
+            option.textContent = '[' + ib.ID + '] ' + ib.NAME;
+            select.appendChild(option);
+        });
+    }
     function addLockRow() {
         var tbody = document.getElementById('lock-fields-rows');
         var newRow = document.createElement('tr');
@@ -289,11 +301,6 @@ $tabControl->Begin();
             <td>
                 <select name="lock_iblock_id[]" class="lock-iblock-select" onchange="loadProperties(this)" style="max-width:160px;">
                     <option value=""><?=Loc::getMessage('AWZ_LOCKFIELDSUP1C_OPT_LOCK_SELECT_IBLOCK')?></option>
-                    <?foreach(IblockLockHandler::getIblocks() as $ib):?>
-                        <option value="<?=(int)$ib['ID']?>">
-                            [<?=(int)$ib['ID']?>] <?=htmlspecialcharsEx($ib['NAME'])?>
-                        </option>
-                    <?endforeach;?>
                 </select>
             </td>
             <td>
@@ -320,6 +327,7 @@ $tabControl->Begin();
             </td>
         `;
         tbody.appendChild(newRow);
+        fillIblockOptions(newRow.querySelector('.lock-iblock-select'));
     }
 
     function removeLockRow(btn) {

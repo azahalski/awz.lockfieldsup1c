@@ -32,8 +32,8 @@ class IblockLockHandler
     const SYSTEM_FIELD_ELEMENT_DETAIL_PICTURE = 'ELEMENT_DETAIL_PICTURE';
     const SYSTEM_FIELD_ELEMENT_PREVIEW_PICTURE = 'ELEMENT_PREVIEW_PICTURE';
 
-    const SYSTEM_FIELD_SECTION_TYPE = 'section';
-    const SYSTEM_FIELD_ELEMENT_TYPE = 'element';
+    const SYSTEM_FIELD_SECTION_TYPE = 'SECTION';
+    const SYSTEM_FIELD_ELEMENT_TYPE = 'ELEMENT';
 
     // Список защищенных свойств с типами блокировки
     private static $protectedProperties = null;
@@ -818,14 +818,14 @@ class IblockLockHandler
     /**
      * Получить тип системного поля
      * @param string $fieldCode Код поля
-     * @return string 'section' или 'element'
+     * @return string 'SECTION' или 'ELEMENT'
      */
     public static function getSystemFieldType($fieldCode)
     {
         if (strpos($fieldCode, 'SECTION_') === 0) {
-            return 'section';
+            return 'SECTION';
         } elseif (strpos($fieldCode, 'ELEMENT_') === 0) {
-            return 'element';
+            return 'ELEMENT';
         }
         return '';
     }

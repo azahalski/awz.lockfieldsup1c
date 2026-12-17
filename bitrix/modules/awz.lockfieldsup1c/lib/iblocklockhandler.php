@@ -251,7 +251,7 @@ class IblockLockHandler
                         $allSections[] = $currentEl['IBLOCK_SECTION_ID'];
                     }
                     $r = \Bitrix\Iblock\SectionElementTable::getList([
-                        "select"=>["IBLOCK_SECTION_ID"],
+                        "select"=>["*"],
                         'filter'=>['IBLOCK_ELEMENT_ID'=>$arFields['ID']],
                         'order'=>['IBLOCK_SECTION_ID'=>'asc']
                     ]);
@@ -284,6 +284,14 @@ class IblockLockHandler
                 if($lockType === self::LOCK_TYPE_ALL){
                     $fieldName = substr($propCode, strlen(self::SYSTEM_FIELD_ELEMENT_TYPE)+1);
                     $isFilled = ($currentValue !== null && $currentValue !== '' && !(is_array($currentValue) && empty($currentValue)));
+                    /*Logger::info('debug property: ', [
+                        'element_id' => (int)$arFields['ID'],
+                        'iblock_id' => $iblockId,
+                        'prop_code' => $propCode,
+                        'isFilled' => $isFilled,
+                        'field' => $fieldName,
+                        'fieldValue'=>$arFields[$fieldName] ?? ""
+                    ]);*/
                     if($isFilled && isset($arFields[$fieldName])){
                         unset($arFields[$fieldName]);
                         Logger::info('Lock element property: unset before update', [
